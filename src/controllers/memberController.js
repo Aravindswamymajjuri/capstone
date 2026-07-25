@@ -1,0 +1,70 @@
+import { Member } from '../models/Member.js';
+import { ApiError } from '../middleware/errorHandler.js';
+import { audit } from '../services/audit.js';
+
+// Duplicate detection before insert: same name + DOB + pincode.
+export async function createMember(req, res) {
+  const { name, dob, address } = req.body;
+  const dup = await Member.findOne({
+    name,
+    dob,
+    'address.pincode': address.pincode,
+  });
+  if (dup) throw new ApiError(409, 'DUPLICATE', 'A member with this name, DOB and pincode already exists', { existingId: dup._id });
+
+  const member = await Member.create({ ...req.body, user: req.body.userId || null, registeredBy: req.user.id });
+  await audit(req, 'member.created', { targetType: 'Member', targetId: member._id });
+  res.status(201).json(member);
+}
+
+// Update with change history — record every changed field, no silent overwrite.
+export async function updateMember(req, res) {
+  const member = await Member.findById(req.params.id);
+  if (!member) throw new ApiError(404, 'NOT_FOUND', 'Member not found');
+
+  for (const [field, newValue] of Object.entries(req.body)) {
+    if (field === 'userId') continue;
+    const oldValue = member[field];
+    if (JSON.stringify(oldValue) !== JSON.stringify(newValue)) {
+      member.changeHistory.push({ field, oldValue, newValue, changedBy: req.user.id });
+      member[field] = newValue;
+    }
+  }
+  await member.save();
+  await audit(req, 'member.updated', { targetType: 'Member', targetId: member._id });
+  res.json(member);
+}
+
+// Admin: search all members. Staff: same handler, both are allowed to list.
+export async function listMembers(req, res) {
+  const { q, pincode } = req.query;
+  const filter = {};
+  if (q) filter.name = { $regex: q, $options: 'i' };
+  if (pincode) filter['address.pincode'] = pincode;
+  const members = await Member.find(filter).sort({ createdAt: -1 }).limit(100);
+  res.json(members);
+}
+
+export async function getMember(req, res) {
+  const member = await Member.findById(req.params.id);
+  if (!member) throw new ApiError(404, 'NOT_FOUND', 'Member not found');
+  res.json(member);
+}
+
+// Attach an uploaded document's stored path (multer already validated type/size).
+export async function uploadDocument(req, res) {
+  const member = await Member.findById(req.params.id);
+  if (!member) throw new ApiError(404, 'NOT_FOUND', 'Member not found');
+  if (!req.file) throw new ApiError(400, 'NO_FILE', 'No file uploaded');
+  member.documents.push({
+    type: req.body.type || 'other',
+    path: req.file.path,
+    originalName: req.file.originalname,
+    mimeType: req.file.mimetype,
+    size: req.file.size,
+    uploadedBy: req.user.id,
+  });
+  await member.save();
+  await audit(req, 'member.document_uploaded', { targetType: 'Member', targetId: member._id });
+  res.status(201).json(member.documents.at(-1));
+}
