@@ -66,14 +66,14 @@ export async function getMember(req, res) {
   res.json(member);
 }
 
-// Attach an uploaded document's stored path (multer already validated type/size).
+// Store an uploaded document's bytes in the DB (multer already validated type/size).
 export async function uploadDocument(req, res) {
   const member = await Member.findById(req.params.id);
   if (!member) throw new ApiError(404, 'NOT_FOUND', 'Member not found');
   if (!req.file) throw new ApiError(400, 'NO_FILE', 'No file uploaded');
   member.documents.push({
     type: req.body.type || 'other',
-    path: req.file.path,
+    data: req.file.buffer,
     originalName: req.file.originalname,
     mimeType: req.file.mimetype,
     size: req.file.size,
@@ -81,5 +81,16 @@ export async function uploadDocument(req, res) {
   });
   await member.save();
   await audit(req, 'member.document_uploaded', { targetType: 'Member', targetId: member._id });
-  res.status(201).json(member.documents.at(-1));
+  const d = member.documents.at(-1);
+  res.status(201).json({ type: d.type, originalName: d.originalName, mimeType: d.mimeType, size: d.size }); // no buffer
+}
+
+// Serve a member's stored document inline.
+export async function serveMemberDocument(req, res) {
+  const member = await Member.findById(req.params.id).select('+documents.data');
+  if (!member) throw new ApiError(404, 'NOT_FOUND', 'Member not found');
+  const doc = member.documents.id(req.params.docId);
+  if (!doc || !doc.data) throw new ApiError(404, 'NOT_FOUND', 'Document not found');
+  if (doc.mimeType) res.type(doc.mimeType);
+  res.send(doc.data);
 }

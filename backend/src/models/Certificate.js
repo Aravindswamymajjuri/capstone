@@ -9,7 +9,7 @@ const certificateSchema = new mongoose.Schema(
     serial: { type: String, required: true, unique: true },
     // snapshot of member fields at issue time — certificate must not change if member later edits
     data: mongoose.Schema.Types.Mixed,
-    pdfPath: String,
+    pdfData: { type: Buffer, select: false }, // rendered PDF bytes in DB; select:false keeps it out of list queries
     issuedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     reissuedFrom: { type: mongoose.Schema.Types.ObjectId, ref: 'Certificate', default: null },
     revoked: { type: Boolean, default: false },
