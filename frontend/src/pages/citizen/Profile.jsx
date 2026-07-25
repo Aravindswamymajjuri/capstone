@@ -1,10 +1,18 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client.js';
 import Layout from '../../components/Layout.jsx';
-import { PageHeader, Card } from '../../components/ui.jsx';
+import Icon from '../../components/Icon.jsx';
+import { Card, Button, PageHeader, SectionTitle, EmptyState, Loading } from '../../components/ui.jsx';
+
+const Detail = ({ label, value }) => (
+  <div className="rounded-lg bg-paper px-3 py-2">
+    <div className="text-xs uppercase tracking-wide text-gray-400">{label}</div>
+    <div className="text-sm font-medium text-brand-900">{value}</div>
+  </div>
+);
 
 export default function Profile() {
-  const [member, setMember] = useState(null);
+  const [member, setMember] = useState(undefined); // undefined = loading, null = none
   const [certs, setCerts] = useState([]);
 
   useEffect(() => {
@@ -23,33 +31,43 @@ export default function Profile() {
 
   return (
     <Layout>
-      <PageHeader title="My Profile" />
-      {!member ? (
-        <Card><p className="text-gray-500">No member profile is linked to your account yet. Please contact Panchayat staff.</p></Card>
+      <PageHeader eyebrow="Your record" title="My Profile" subtitle="Your details on file with the Panchayat, and your certificates." />
+
+      {member === undefined ? <Loading /> : !member ? (
+        <EmptyState icon={<Icon name="user" size={22} />} title="No profile linked yet"
+          hint="Visit the Panchayat office — staff will register your details and link them to this account." />
       ) : (
-        <Card className="mb-6">
-          <div className="grid grid-cols-2 gap-2 text-sm">
-            <div><span className="text-gray-500">Name:</span> {member.name}</div>
-            <div><span className="text-gray-500">DOB:</span> {new Date(member.dob).toLocaleDateString()}</div>
-            <div><span className="text-gray-500">Village:</span> {member.address?.village}</div>
-            <div><span className="text-gray-500">Pincode:</span> {member.address?.pincode}</div>
-            <div><span className="text-gray-500">Income:</span> ₹{member.income}/yr</div>
+        <Card className="mb-8">
+          <SectionTitle className="mb-4">{member.name}</SectionTitle>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <Detail label="Date of birth" value={new Date(member.dob).toLocaleDateString()} />
+            <Detail label="Village" value={member.address?.village} />
+            <Detail label="Pincode" value={member.address?.pincode} />
+            <Detail label="Annual income" value={`₹${member.income}/yr`} />
+            {member.phone && <Detail label="Phone" value={member.phone} />}
           </div>
         </Card>
       )}
 
-      <h2 className="mb-2 font-semibold">My Certificates</h2>
-      <div className="space-y-2">
-        {certs.map((c) => (
-          <Card key={c._id}>
-            <div className="flex items-center justify-between">
-              <span className="capitalize">{c.type} · <span className="font-mono text-xs">{c.serial}</span></span>
-              <button className="text-brand-700 hover:underline" onClick={() => download(c)}>Download PDF</button>
-            </div>
-          </Card>
-        ))}
-        {certs.length === 0 && <p className="text-gray-400">No certificates yet.</p>}
-      </div>
+      <SectionTitle className="mb-3">My Certificates</SectionTitle>
+      {certs.length === 0 ? (
+        <EmptyState icon={<Icon name="award" size={22} />} title="No certificates yet" hint="Certificates issued to you by Panchayat staff will appear here to download." />
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {certs.map((c) => (
+            <Card key={c._id} className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand-100 text-brand-700"><Icon name="award" size={18} /></span>
+                <div>
+                  <div className="font-medium capitalize text-brand-900">{c.type} certificate</div>
+                  <div className="font-mono text-xs text-gray-400">{c.serial}</div>
+                </div>
+              </div>
+              <Button variant="ghost" onClick={() => download(c)}><Icon name="download" size={16} /> PDF</Button>
+            </Card>
+          ))}
+        </div>
+      )}
     </Layout>
   );
 }

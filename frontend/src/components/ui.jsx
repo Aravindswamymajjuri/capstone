@@ -19,11 +19,41 @@ export const Button = ({ variant = 'primary', className = '', ...p }) => (
   />
 );
 
-export const Input = ({ className = '', ...p }) => (
-  <input
-    className={`w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 ${className}`}
-    {...p}
-  />
+const fieldClasses =
+  'w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20';
+
+export const Input = ({ className = '', ...p }) => <input className={`${fieldClasses} ${className}`} {...p} />;
+
+export const Textarea = ({ className = '', ...p }) => <textarea className={`${fieldClasses} ${className}`} {...p} />;
+
+export const Select = ({ className = '', children, ...p }) => (
+  <select className={`${fieldClasses} appearance-none bg-[length:1rem] bg-[right_0.6rem_center] bg-no-repeat pr-9 ${className}`}
+    style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b7280' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")" }}
+    {...p}>
+    {children}
+  </select>
+);
+
+// Label + control wrapper for tidy forms.
+export const Field = ({ label, children, className = '' }) => (
+  <label className={`block ${className}`}>
+    {label && <span className="mb-1 block text-xs font-medium text-gray-500">{label}</span>}
+    {children}
+  </label>
+);
+
+// Consistent table shell — pages supply <tr>/<td> rows in children.
+export const Table = ({ columns, children, className = '' }) => (
+  <div className={`overflow-x-auto ${className}`}>
+    <table className="w-full text-sm">
+      <thead>
+        <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-gray-400">
+          {columns.map((c) => <th key={c} className="px-3 py-2 font-medium">{c}</th>)}
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-line">{children}</tbody>
+    </table>
+  </div>
 );
 
 export const Badge = ({ children, color = 'gray' }) => {

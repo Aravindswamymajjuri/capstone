@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react';
 import { api } from '../../api/client.js';
 import Layout from '../../components/Layout.jsx';
 import Icon from '../../components/Icon.jsx';
-import { Card, Button, Input, Badge, PageHeader, SectionTitle, EmptyState, Loading } from '../../components/ui.jsx';
+import { Card, Button, Input, Select, Badge, PageHeader, SectionTitle, EmptyState, Loading } from '../../components/ui.jsx';
+import { useFeedback } from '../../components/feedback.jsx';
 
 const RELATIONS = ['head', 'spouse', 'son', 'daughter', 'parent', 'other'];
 const blankFamily = { name: '', address: { line: '', village: '', district: '', pincode: '' } };
 const blankMember = { name: '', dob: '', gender: 'male', relation: 'head', income: '' };
 
 export default function Families() {
+  const { toast } = useFeedback();
   const [families, setFamilies] = useState(null);
   const [q, setQ] = useState('');
   const [showNew, setShowNew] = useState(false);
@@ -33,6 +35,7 @@ export default function Families() {
       const { data } = await api.post('/staff/families', family);
       setFamily(blankFamily);
       setShowNew(false);
+      toast(`Family created — ${data.code}`);
       await load();
       open(data);
     } catch (err) {
@@ -52,6 +55,7 @@ export default function Families() {
         family: selected._id,
       });
       setMember(blankMember);
+      toast('Member added to family.');
       open(selected);
       load();
     } catch (err) {
@@ -149,12 +153,12 @@ export default function Families() {
               <form onSubmit={addMember} className="mt-5 grid gap-2 border-t border-line pt-4 sm:grid-cols-2">
                 <Input placeholder="Member name" value={member.name} onChange={(e) => setMember({ ...member, name: e.target.value })} required />
                 <Input type="date" value={member.dob} onChange={(e) => setMember({ ...member, dob: e.target.value })} required />
-                <select className="rounded-lg border border-line px-3 py-2 text-sm" value={member.gender} onChange={(e) => setMember({ ...member, gender: e.target.value })}>
+                <Select value={member.gender} onChange={(e) => setMember({ ...member, gender: e.target.value })}>
                   <option value="male">Male</option><option value="female">Female</option><option value="other">Other</option>
-                </select>
-                <select className="rounded-lg border border-line px-3 py-2 text-sm capitalize" value={member.relation} onChange={(e) => setMember({ ...member, relation: e.target.value })}>
+                </Select>
+                <Select className="capitalize" value={member.relation} onChange={(e) => setMember({ ...member, relation: e.target.value })}>
                   {RELATIONS.map((r) => <option key={r} value={r} className="capitalize">{r}</option>)}
-                </select>
+                </Select>
                 <Input type="number" placeholder="Annual income" value={member.income} onChange={(e) => setMember({ ...member, income: e.target.value })} />
                 <div className="sm:col-span-2"><Button type="submit"><Icon name="plus" size={16} /> Add to family</Button></div>
               </form>
