@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Smart Community Management Platform — Panchayat Digitization
 
 Production-grade role-based web app for **RURAL-IT-Hub** to digitize a Village Panchayat's daily administration. Three roles — **Administrator, Staff, Citizen** — every API route and UI view gated **server-side** by JWT + RBAC middleware.
@@ -163,3 +164,6 @@ The Groq API key is **server-side only**. The citizen assistant is **grounded** 
 - Refresh tokens in `localStorage` (not httpOnly cookie) — simpler for the demo; harden for real deployment.
 - OTP/email verification not implemented (email+password only).
 - Files on local disk — on Render's ephemeral disk this resets on redeploy; use S3/object storage for production.
+=======
+# capstone
+>>>>>>> ae7cc79d56bbb8881afcdb5602fba8d2006f7000
