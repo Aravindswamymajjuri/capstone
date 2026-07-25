@@ -1,4 +1,3 @@
-import fs from 'node:fs';
 import { Certificate } from '../models/Certificate.js';
 import { Member } from '../models/Member.js';
 import { ApiError } from '../middleware/errorHandler.js';
@@ -6,6 +5,12 @@ import { renderCertificatePdf } from '../services/pdf.js';
 import { audit } from '../services/audit.js';
 
 const serial = (type) => `${type.toUpperCase().slice(0, 3)}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+
+// The response never includes the PDF bytes — only metadata.
+const leanCert = (c) => {
+  const { pdfData, ...rest } = c.toObject();
+  return rest;
+};
 
 // Staff generates a certificate; data is snapshotted from member so it stays stable.
 export async function generateCertificate(req, res) {
@@ -25,10 +30,10 @@ export async function generateCertificate(req, res) {
     },
     issuedBy: req.user.id,
   });
-  cert.pdfPath = renderCertificatePdf(cert, member);
+  cert.pdfData = await renderCertificatePdf(cert, member); // PDF bytes stored in DB
   await cert.save();
   await audit(req, 'certificate.generated', { targetType: 'Certificate', targetId: cert._id });
-  res.status(201).json(cert);
+  res.status(201).json(leanCert(cert));
 }
 
 // Admin reissue: clone data, mark provenance, regenerate PDF.
@@ -43,27 +48,26 @@ export async function reissueCertificate(req, res) {
     issuedBy: req.user.id,
     reissuedFrom: original._id,
   });
-  cert.pdfPath = renderCertificatePdf(cert, original.member);
+  cert.pdfData = await renderCertificatePdf(cert, original.member);
   await cert.save();
   await audit(req, 'certificate.reissued', { targetType: 'Certificate', targetId: cert._id, meta: { from: original._id } });
-  res.status(201).json(cert);
+  res.status(201).json(leanCert(cert));
 }
 
 export async function listCertificates(req, res) {
   const filter = req.query.memberId ? { member: req.query.memberId } : {};
+  // pdfData is select:false, so list responses are already free of the blobs.
   res.json(await Certificate.find(filter).sort({ createdAt: -1 }).limit(100));
 }
 
-// Download — ownership enforced by caller for citizens (see citizen router).
+// Download — reads the PDF bytes from the DB. Ownership enforced for citizens.
 export async function downloadCertificate(req, res) {
-  const cert = await Certificate.findById(req.params.id);
-  if (!cert || !cert.pdfPath || !fs.existsSync(cert.pdfPath)) {
-    throw new ApiError(404, 'NOT_FOUND', 'Certificate PDF not found');
-  }
+  const cert = await Certificate.findById(req.params.id).select('+pdfData');
+  if (!cert || !cert.pdfData) throw new ApiError(404, 'NOT_FOUND', 'Certificate PDF not found');
   // citizen ownership check
   if (req.user.role === 'citizen') {
     const member = await Member.findById(cert.member);
     if (String(member?.user) !== req.user.id) throw new ApiError(403, 'FORBIDDEN', 'Not your certificate');
   }
-  res.download(cert.pdfPath, `${cert.serial}.pdf`);
+  res.type('application/pdf').set('Content-Disposition', `attachment; filename="${cert.serial}.pdf"`).send(cert.pdfData);
 }

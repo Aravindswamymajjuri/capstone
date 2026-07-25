@@ -1,11 +1,13 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { Application } from '../models/Application.js';
 import { Member } from '../models/Member.js';
 import { Scheme } from '../models/Scheme.js';
 import { ApiError } from '../middleware/errorHandler.js';
 import { checkEligibility } from '../services/eligibility.js';
 import { audit } from '../services/audit.js';
+
+// Never send file bytes back in JSON — strip the buffer, keep the metadata.
+const leanDoc = (d) => ({ type: d.type, originalName: d.originalName, mimeType: d.mimeType, size: d.size });
+const leanApp = (app) => ({ ...app.toObject(), documents: (app.documents || []).map(leanDoc) });
 
 // Resolve the Member owned by the logged-in citizen.
 async function ownMember(userId) {
@@ -24,9 +26,10 @@ export async function apply(req, res) {
   if (!eligible) throw new ApiError(400, 'INELIGIBLE', 'You do not meet the eligibility criteria', reasons);
 
   // Each uploaded file's fieldname is the required-document type (see upload.any()).
+  // File bytes are stored directly in the document.
   const documents = (req.files || []).map((f) => ({
     type: f.fieldname,
-    path: f.path,
+    data: f.buffer,
     originalName: f.originalname,
     mimeType: f.mimetype,
     size: f.size,
@@ -41,12 +44,14 @@ export async function apply(req, res) {
   app.transition('submitted', req.user.id, 'Application submitted');
   await app.save();
   await audit(req, 'application.submitted', { targetType: 'Application', targetId: app._id });
-  res.status(201).json(app);
+  res.status(201).json(leanApp(app)); // strip buffers from the response
 }
 
 // Citizen: own applications only.
 export async function myApplications(req, res) {
-  const member = await ownMember(req.user.id);
+  const member = await Member.findOne({ user: req.user.id });
+  if (!member) return res.json([]);
+  
   const apps = await Application.find({ member: member._id }).populate('scheme', 'name').sort({ createdAt: -1 });
   res.json(apps);
 }
@@ -78,13 +83,14 @@ export async function decideApplication(req, res) {
 }
 
 // Serve one submitted document inline (staff/admin preview before deciding).
+// select('+documents.data') pulls the buffer that is excluded by default.
 export async function serveApplicationDocument(req, res) {
-  const app = await Application.findById(req.params.id);
+  const app = await Application.findById(req.params.id).select('+documents.data');
   if (!app) throw new ApiError(404, 'NOT_FOUND', 'Application not found');
   const doc = app.documents[Number(req.params.idx)];
-  if (!doc || !fs.existsSync(doc.path)) throw new ApiError(404, 'NOT_FOUND', 'Document not found');
+  if (!doc || !doc.data) throw new ApiError(404, 'NOT_FOUND', 'Document not found');
   if (doc.mimeType) res.type(doc.mimeType); // inline preview (PDF/image)
-  res.sendFile(path.resolve(doc.path));
+  res.send(doc.data);
 }
 
 // Staff/Admin list — filter by status for the review queue.

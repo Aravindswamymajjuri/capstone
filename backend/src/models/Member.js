@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 const documentSchema = new mongoose.Schema(
   {
     type: { type: String, required: true }, // aadhar | residence_proof | income_proof | other
-    path: { type: String, required: true }, // stored path, NOT the file blob
+    data: { type: Buffer, required: true, select: false }, // file bytes stored in DB; select:false keeps blobs out of list queries
     originalName: String,
     mimeType: String,
     size: Number,

@@ -13,11 +13,11 @@ const historySchema = new mongoose.Schema(
   { _id: false }
 );
 
-// Documents the citizen submits with the application. Path stored, not the blob.
+// Documents the citizen submits with the application — bytes stored in the DB.
 const docSchema = new mongoose.Schema(
   {
     type: { type: String, required: true }, // matches Scheme.requiredDocuments entries
-    path: { type: String, required: true },
+    data: { type: Buffer, required: true, select: false }, // select:false keeps blobs out of list queries
     originalName: String,
     mimeType: String,
     size: Number,
