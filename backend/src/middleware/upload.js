@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ApiError } from './errorHandler.js';
 
-const UPLOAD_DIR = path.resolve('uploads/documents');
+const UPLOAD_DIR = process.env.VERCEL ? '/tmp/documents' : path.resolve('uploads/documents');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const ALLOWED = new Set(['application/pdf', 'image/jpeg', 'image/png']);

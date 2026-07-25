@@ -2,7 +2,7 @@ import PDFDocument from 'pdfkit';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const CERT_DIR = path.resolve('uploads/certificates');
+const CERT_DIR = process.env.VERCEL ? '/tmp/certificates' : path.resolve('uploads/certificates');
 
 const TITLES = {
   income: 'INCOME CERTIFICATE',

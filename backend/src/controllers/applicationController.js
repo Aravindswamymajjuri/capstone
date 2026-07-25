@@ -46,7 +46,9 @@ export async function apply(req, res) {
 
 // Citizen: own applications only.
 export async function myApplications(req, res) {
-  const member = await ownMember(req.user.id);
+  const member = await Member.findOne({ user: req.user.id });
+  if (!member) return res.json([]);
+  
   const apps = await Application.find({ member: member._id }).populate('scheme', 'name').sort({ createdAt: -1 });
   res.json(apps);
 }
