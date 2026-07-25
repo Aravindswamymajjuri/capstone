@@ -1,10 +1,11 @@
 import { Member } from '../models/Member.js';
+import { Family } from '../models/Family.js';
 import { ApiError } from '../middleware/errorHandler.js';
 import { audit } from '../services/audit.js';
 
 // Duplicate detection before insert: same name + DOB + pincode.
 export async function createMember(req, res) {
-  const { name, dob, address } = req.body;
+  const { name, dob, address, family: familyId } = req.body;
   const dup = await Member.findOne({
     name,
     dob,
@@ -12,8 +13,22 @@ export async function createMember(req, res) {
   });
   if (dup) throw new ApiError(409, 'DUPLICATE', 'A member with this name, DOB and pincode already exists', { existingId: dup._id });
 
+  // Validate the family link before creating the member.
+  let family = null;
+  if (familyId) {
+    family = await Family.findById(familyId);
+    if (!family) throw new ApiError(404, 'NOT_FOUND', 'Family not found');
+  }
+
   const member = await Member.create({ ...req.body, user: req.body.userId || null, registeredBy: req.user.id });
-  await audit(req, 'member.created', { targetType: 'Member', targetId: member._id });
+
+  // First 'head' added to a family with no head yet becomes the head of record.
+  if (family && member.relation === 'head' && !family.headMember) {
+    family.headMember = member._id;
+    await family.save();
+  }
+
+  await audit(req, 'member.created', { targetType: 'Member', targetId: member._id, meta: { family: familyId } });
   res.status(201).json(member);
 }
 

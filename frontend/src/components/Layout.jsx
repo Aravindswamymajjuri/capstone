@@ -6,6 +6,7 @@ const NAV = {
   admin: [
     ['/admin', 'Dashboard'],
     ['/admin/users', 'Users'],
+    ['/admin/families', 'Families'],
     ['/admin/members', 'Members'],
     ['/admin/schemes', 'Schemes'],
     ['/admin/applications', 'Approvals'],
@@ -15,6 +16,7 @@ const NAV = {
   ],
   staff: [
     ['/staff', 'Dashboard'],
+    ['/staff/families', 'Families'],
     ['/staff/members', 'Members'],
     ['/staff/applications', 'Applications'],
     ['/staff/certificates', 'Certificates'],

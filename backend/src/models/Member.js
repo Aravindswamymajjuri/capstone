@@ -28,6 +28,9 @@ const memberSchema = new mongoose.Schema(
   {
     // nullable: staff can register a member who has no login account yet
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    // household grouping — nullable so existing members stay valid
+    family: { type: mongoose.Schema.Types.ObjectId, ref: 'Family', default: null },
+    relation: { type: String, enum: ['head', 'spouse', 'son', 'daughter', 'parent', 'other'], default: 'head' },
     name: { type: String, required: true, trim: true },
     dob: { type: Date, required: true },
     gender: { type: String, enum: ['male', 'female', 'other'], required: true },

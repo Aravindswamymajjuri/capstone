@@ -7,6 +7,11 @@ const addressSchema = z.object({
   pincode: z.string().regex(/^\d{6}$/, 'Pincode must be 6 digits'),
 });
 
+export const familyCreateSchema = z.object({
+  name: z.string().min(1),
+  address: addressSchema,
+});
+
 export const memberCreateSchema = z.object({
   name: z.string().min(1),
   dob: z.coerce.date(),
@@ -17,6 +22,8 @@ export const memberCreateSchema = z.object({
   caste: z.string().optional(),
   aadharLast4: z.string().regex(/^\d{4}$/).optional(),
   userId: z.string().optional(), // link to a citizen login
+  family: z.string().optional(), // household grouping
+  relation: z.enum(['head', 'spouse', 'son', 'daughter', 'parent', 'other']).optional(),
 });
 
 export const memberUpdateSchema = memberCreateSchema.partial();

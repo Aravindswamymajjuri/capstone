@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './config/loadEnv.js'; // MUST be first — loads .env before env.js validates
 import { createApp } from './app.js';
 import { connectDb } from './config/db.js';
 import { env } from './config/env.js';

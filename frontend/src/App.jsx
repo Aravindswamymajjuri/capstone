@@ -13,6 +13,7 @@ import AdminAudit from './pages/admin/Audit.jsx';
 import AdminAI from './pages/admin/AITools.jsx';
 
 import StaffDashboard from './pages/staff/Dashboard.jsx';
+import StaffFamilies from './pages/staff/Families.jsx';
 import StaffMembers from './pages/staff/Members.jsx';
 import StaffApplications from './pages/staff/Applications.jsx';
 import StaffCertificates from './pages/staff/Certificates.jsx';
@@ -37,6 +38,7 @@ export default function App() {
       <Route element={<ProtectedRoute roles={['admin']} />}>
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/admin/users" element={<AdminUsers />} />
+        <Route path="/admin/families" element={<StaffFamilies />} />
         <Route path="/admin/members" element={<StaffMembers />} />
         <Route path="/admin/schemes" element={<AdminSchemes />} />
         <Route path="/admin/applications" element={<AdminApprovals />} />
@@ -47,6 +49,7 @@ export default function App() {
 
       <Route element={<ProtectedRoute roles={['staff', 'admin']} />}>
         <Route path="/staff" element={<StaffDashboard />} />
+        <Route path="/staff/families" element={<StaffFamilies />} />
         <Route path="/staff/members" element={<StaffMembers />} />
         <Route path="/staff/applications" element={<StaffApplications />} />
         <Route path="/staff/certificates" element={<StaffCertificates />} />

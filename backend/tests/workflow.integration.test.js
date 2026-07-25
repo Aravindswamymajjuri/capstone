@@ -37,6 +37,26 @@ after(async () => {
   await mongod.stop();
 });
 
+test('family grouping: unique code, members link, head auto-set', async () => {
+  const staffT = await token('staff@x.com', 'password1');
+  const addr = { line: '1 St', village: 'Rampur', pincode: '521001' };
+
+  const f1 = await request.post('/api/staff/families').set(auth(staffT)).send({ name: 'Kumar', address: addr }).expect(201);
+  const f2 = await request.post('/api/staff/families').set(auth(staffT)).send({ name: 'Reddy', address: addr }).expect(201);
+  assert.match(f1.body.code, /^FAM\d{5}$/);
+  assert.notEqual(f1.body.code, f2.body.code); // sequential, unique
+
+  // head + a child into family 1
+  await request.post('/api/staff/members').set(auth(staffT))
+    .send({ name: 'Head One', dob: '1980-01-01', gender: 'male', address: addr, family: f1.body._id, relation: 'head' }).expect(201);
+  await request.post('/api/staff/members').set(auth(staffT))
+    .send({ name: 'Child One', dob: '2010-01-01', gender: 'female', address: addr, family: f1.body._id, relation: 'daughter' }).expect(201);
+
+  const detail = await request.get(`/api/staff/families/${f1.body._id}`).set(auth(staffT)).expect(200);
+  assert.equal(detail.body.members.length, 2);
+  assert.ok(detail.body.headMember); // first 'head' became head of record
+});
+
 test('full application lifecycle', async () => {
   const adminT = await token('admin@x.com', 'password1');
   const staffT = await token('staff@x.com', 'password1');
