@@ -101,6 +101,12 @@ test('full application lifecycle', async () => {
     .expect(201);
   assert.equal(app.body.documents.length, 1);
   assert.equal(app.body.documents[0].type, 'income_proof');
+  assert.equal(app.body.documents[0].data, undefined); // buffer never leaked in JSON
+
+  // the document round-trips: exact bytes served back from the DB (no filesystem)
+  const doc = await request.get(`/api/staff/applications/${app.body._id}/documents/0`).set(auth(staffT)).expect(200);
+  assert.equal(Buffer.from(doc.body).toString(), '%PDF-1.4 test');
+  assert.match(doc.headers['content-type'], /application\/pdf/);
 
   // staff CANNOT approve — no such route; staff advances review -> forwarded
   await request.patch(`/api/staff/applications/${app.body._id}/review`).set(auth(staffT)).send({ status: 'under_review' }).expect(200);
@@ -111,8 +117,13 @@ test('full application lifecycle', async () => {
   assert.equal(decided.body.status, 'approved');
   assert.ok(decided.body.history.length >= 4); // submitted, under_review, forwarded, approved
 
-  // staff issues a certificate; citizen can list it
-  await request.post('/api/staff/certificates').set(auth(staffT)).send({ memberId: member.body._id, type: 'income' }).expect(201);
+  // staff issues a certificate; citizen can list it and download the PDF from the DB
+  const cert = await request.post('/api/staff/certificates').set(auth(staffT)).send({ memberId: member.body._id, type: 'income' }).expect(201);
+  assert.equal(cert.body.pdfData, undefined); // PDF bytes not leaked in JSON
   const certs = await request.get('/api/citizen/certificates').set(auth(citizenT)).expect(200);
   assert.equal(certs.body.length, 1);
+
+  const pdf = await request.get(`/api/citizen/certificates/${cert.body._id}/download`).set(auth(citizenT)).expect(200);
+  assert.match(pdf.headers['content-type'], /application\/pdf/);
+  assert.equal(Buffer.from(pdf.body).slice(0, 4).toString(), '%PDF'); // real PDF served from DB
 });

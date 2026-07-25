@@ -54,6 +54,12 @@ export default function Members() {
     load();
   };
 
+  // Documents are stored in the DB — fetch the bytes and open for preview.
+  const previewDoc = async (memberId, docId) => {
+    const r = await api.get(`/staff/members/${memberId}/documents/${docId}`, { responseType: 'blob' });
+    window.open(URL.createObjectURL(r.data), '_blank');
+  };
+
   return (
     <Layout>
       <PageHeader eyebrow="Resident records" title="Members" subtitle="Register residents, keep their details current, and attach supporting documents." />
@@ -97,9 +103,18 @@ export default function Members() {
                         <span>{m.address?.village} · {m.address?.pincode}</span>
                         <span className="text-gray-300">|</span>
                         <span>₹{m.income}/yr</span>
-                        {m.documents?.length > 0 && <Badge color="green">{m.documents.length} docs</Badge>}
                         {m.changeHistory?.length > 0 && <Badge color="gray">{m.changeHistory.length} edits</Badge>}
                       </div>
+                      {m.documents?.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          {m.documents.map((d) => (
+                            <button key={d._id} onClick={() => previewDoc(m._id, d._id)}
+                              className="inline-flex items-center gap-1 rounded-md bg-brand-50 px-2 py-0.5 text-xs font-medium capitalize text-brand-700 hover:bg-brand-100">
+                              <Icon name="file" size={12} /> {d.type.replace(/_/g, ' ')}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                     <div className="flex items-center gap-3 text-sm">
                       <button className="text-brand-700 hover:underline" onClick={() => (editing?._id === m._id ? setEditing(null) : startEdit(m))}>
