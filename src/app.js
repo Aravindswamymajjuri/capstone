@@ -9,7 +9,17 @@ import citizenRoutes from './routes/citizen.js';
 
 export function createApp() {
   const app = express();
-  app.use(cors({ origin: env.clientOrigin, credentials: true }));
+
+  // CLIENT_ORIGIN may be a comma-separated list (prod domain + Vercel previews).
+  const allowed = env.clientOrigin.split(',').map((o) => o.trim()).filter(Boolean);
+  app.use(cors({
+    origin(origin, cb) {
+      // allow non-browser tools (no Origin) and any allow-listed origin
+      if (!origin || allowed.includes(origin)) return cb(null, true);
+      cb(new Error(`Origin ${origin} not allowed by CORS`));
+    },
+    credentials: true,
+  }));
   app.use(express.json());
 
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
